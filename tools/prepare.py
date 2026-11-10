@@ -46,11 +46,12 @@ def telegram_trust_anchor() -> str:
     with socket.create_connection(("api.telegram.org", 443), timeout=8) as connection:
         with context.wrap_socket(connection, server_hostname="api.telegram.org") as tls:
             chain = tls.get_verified_chain()
-    root = x509.load_der_x509_certificate(chain[-1])
-    if root.subject != root.issuer or not root.extensions.get_extension_for_class(x509.BasicConstraints).value.ca:
-        raise RuntimeError("Verified chain did not include a self-signed CA; provide --telegram-ca")
-    root.verify_directly_issued_by(root)
-    return root.public_bytes(serialization.Encoding.PEM).decode()
+    if not chain or chain[-1] not in context.get_ca_certs(binary_form=True):
+        raise RuntimeError("Verified chain did not end in the local trusted CA store; provide --telegram-ca")
+    # TLS already checked the server, hostname and chain. Preserve the exact trusted
+    # DER bytes instead of reparsing legacy trust anchors with cryptography: some
+    # installed public roots have serial 0, deprecated by that independent parser.
+    return ssl.DER_cert_to_PEM_cert(chain[-1])
 
 
 def make_certificates(out: Path, host: str):

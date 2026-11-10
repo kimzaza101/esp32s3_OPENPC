@@ -48,3 +48,22 @@ Python tests ใช้ HTTPS server จริงบน loopback พร้อม�
 ## แก้การกรอก Token
 
 หลังผู้ใช้พบ invalid-token-format เพิ่มvisible token entryในStart-Setupตามที่ผู้ใช้ขอ, ยังคงซ่อนWi-Fi password/PIN, ตัดspaceหัวท้าย/quoteครอบToken และให้retryTokenโดยเก็บค่าWi-FiในRAMของsetup session ตรวจ Pythonทั้งหมด17 test methodsผ่าน รวมกรณีTokenรูปแบบผิดไม่เรียกnetwork, API401แล้วกรอกใหม่ได้, และhidden defaultเมื่อใช้prepare.pyโดยตรง PowerShell parser/compileallผ่าน ยังไม่อ้างว่าTokenจริงหรือการจับคู่Telegramผ่านจนกว่าผู้ใช้กรอกสำเร็จ
+
+## หลังผู้ใช้สร้าง setup สำเร็จ
+
+ผู้ใช้กรอก wizard สำเร็จและไฟล์ `.local/setup` ครบ ตรวจแบบไม่แสดงข้อมูลลับพบschema/PIN numeric format/paired IDs/agent key/target SID/private CA/server hostnameตรงกัน ACLมีเฉพาะเจ้าของ/SYSTEM/Administrators
+
+แก้CryptographyDeprecationWarningจากการparselegacy public rootซ้ำ โดยเก็บDERของtrust anchorจากverified TLS chainที่ตรวจhostnameแล้ว และตรวจซ้ำว่าDERตรงกับCAในtrusted storeของSSLContextก่อนส่งออกเป็นPEM ไม่ suppress warningและไม่ปิดcertificate validation ทดสอบliveโดยเปลี่ยนCryptographyDeprecationWarningเป็นerrorแล้วผ่าน และCAที่ดึงได้ตรงกับในsetupเดิม จึงไม่ต้องสร้างกุญแจ/กรอกPINใหม่
+
+ผล `tools/verify_setup.py` บนไฟล์จริง:
+
+| การตรวจ | ผลจริง |
+|---|---|
+| Telegram getMe ผ่านCAที่provision | PASS — bot authenticated, IDตรงtoken ไม่ส่งข้อความ |
+| Telegram getWebhookInfo | PASS — ไม่มีwebhookขวางpolling |
+| Agent HTTPS บนloopback | PASS — ใบรับรอง/hostname/bearer key/nonce/target SIDถูกต้อง |
+| Actual Windows evidence | unlocked_target, Explorer present, input_ready=false |
+| Secret isolation | Agent responseไม่มีPIN/password/token/key; reportไม่แสดงข้อมูลลับ |
+| Python regression | PASS — 21 test methods รวมtrusted-chain/empty-chain/untrusted-root/TLS rejection |
+
+Preflightเปิดlistenerชั่วคราวเฉพาะ127.0.0.1กับrandom portและปิดเมื่อจบ ไม่ใช่การติดตั้งSYSTEMtask ไม่ทดสอบpreloginหรือPINจริง ไม่เปลี่ยนไฟล์setupเดิม ไม่ provisioncredentialไปESP และไม่แก้eFuse

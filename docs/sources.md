@@ -17,3 +17,5 @@
 - [Microsoft Windows Hello FAQ](https://learn.microsoft.com/en-us/windows/security/identity-protection/hello-for-business/faq): device-bound PIN และ anti-hammering
 - [ASRock B760M-HDV/M.2 D4](https://asrock.com/MB/Intel/B760M-HDVM.2%20D4/index.us.asp): ข้อมูลรุ่นเมนบอร์ด
 - [ASRock Intel B760 BIOS guide](https://download.asrock.com/Manual/Software/Intel%20B760/Software_BIOS%20Setup%20Guide_English.pdf): Chipset Deep Sleep, ACPI PCIE Devices Power On; ตัวเลือกขึ้นกับรุ่น/BIOS
+- [Python SSL](https://docs.python.org/3/library/ssl.html): `get_verified_chain`, `get_ca_certs(binary_form=True)`, DER/PEM conversion; ส่งออกtrust anchorที่TLSตรวจและมีในtrusted store
+- [PyCA legacy CA serial warning](https://github.com/pyca/cryptography/issues/13287): บางpublic CAมีnon-positive serial จึงเตือนเมื่อparseซ้ำ ไม่ใช่ข้อผิดพลาดจากการสร้างprivate CAของโปรเจกต์

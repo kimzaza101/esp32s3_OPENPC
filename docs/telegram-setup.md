@@ -16,6 +16,14 @@ Wizard ขอWi-Fi SSID/password และToken โดยตัวช่วย�
 
 เมื่อจับคู่แล้ว wizard ขอPINตัวเลขแบบซ่อน/ยืนยันซ้ำ และสร้างไฟล์localที่จำกัดACLใน`.local/setup` ไม่มีการส่งPINไปTelegram ไม่มีการflash/provisionหรือinstallSYSTEMtaskจากตัวช่วยนี้
 
+ตรวจToken/ใบรับรองและAgentกับWindowsจริงโดยไม่พิมพ์PIN:
+
+```powershell
+.\.venv\Scripts\python.exe tools\verify_setup.py
+```
+
+ตัวตรวจใช้Telegram APIแบบอ่านอย่างเดียวและเปิดAgentเฉพาะloopbackชั่วคราว รายงานเฉพาะผลตรวจ/สถานะ ไม่แสดงข้อมูลลับ ข้อความ `Prepared protected files` หมายถึงสร้างsetupสำเร็จ หากพบคำเตือนlegacy CAจากprepareรุ่นเดิม ไฟล์เดิมยังใช้ต่อได้ รุ่นแก้ไขส่งออกCAจากverified TLS chain/trusted storeโดยไม่parselegacy rootซ้ำ ไม่ต้องรันwizardทับไฟล์เดิม
+
 บนบอร์ดที่ตรวจพบ Secure Boot/Flash Encryptionยังปิด จึงคงdiagnosticimageที่ไม่พิมพ์ปุ่มไว้ก่อน ห้ามprovisionPINจริงด้วย`lab` การเตรียมไฟล์บนPCไม่เท่ากับเปิดใช้credentialsบนESP
 
 หากเคยสร้างsetupแล้ว ต้องใช้โฟลเดอร์ใหม่เพื่อไม่ทับข้อมูลเดิม:
