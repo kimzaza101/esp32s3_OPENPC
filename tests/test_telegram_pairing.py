@@ -36,6 +36,13 @@ class PairingTests(unittest.TestCase):
             pairing.pair(secret)
         self.assertNotIn(secret, str(error.exception))
 
+    def test_token_whitespace_and_surrounding_quotes(self):
+        token = "123456789:" + "a" * 35
+        self.assertEqual(pairing.normalize_token(" \t" + token + "\n"), token)
+        self.assertEqual(pairing.normalize_token(' "' + token + '" '), token)
+        with self.assertRaises(RuntimeError):
+            pairing.normalize_token("Here is your token: " + token)
+
 
 if __name__ == "__main__":
     unittest.main()

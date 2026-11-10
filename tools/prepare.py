@@ -1,4 +1,4 @@
-"""Create local TLS/agent files and a UART provisioning bundle; never prints secrets."""
+"""Create protected local setup files; optional visible token entry, no secrets in status output."""
 from __future__ import annotations
 import argparse
 import csv
@@ -87,6 +87,25 @@ def make_certificates(out: Path, host: str):
     return ca.public_bytes(serialization.Encoding.PEM).decode()
 
 
+def prompt_telegram(pair_telegram, visible_token=False):
+    from telegram_pairing import normalize_token, pair
+    while True:
+        token = (input("Telegram bot token (visible): ") if visible_token else
+                 getpass.getpass("Telegram bot token (hidden): "))
+        try:
+            token = normalize_token(token)
+            if pair_telegram:
+                chat_id, user_id = pair(token)
+                return token, chat_id, user_id
+        except RuntimeError as error:
+            print(str(error))
+            print("Try the token again. Wi-Fi entries are kept for this setup session. Ctrl+C cancels.")
+            continue
+        chat_id = int(input("Authorized private chat ID: "))
+        user_id = int(input("Authorized user ID: "))
+        return token, chat_id, user_id
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--host", required=True, help="Reserved LAN IPv4 or DNS name of Windows PC")
@@ -96,23 +115,18 @@ def main():
     parser.add_argument("--telegram-ca", type=Path, help="Optional verified public Telegram trust anchor")
     parser.add_argument("--password-us", action="store_true", help="ASCII US-layout password instead of numeric PIN")
     parser.add_argument("--pair-telegram", action="store_true", help="Discover owner IDs using a private random challenge")
+    parser.add_argument("--visible-token", action="store_true", help="Show bot token as it is typed in this local terminal")
+    parser.add_argument("--ssid", help="Pre-fill the known Wi-Fi SSID without storing it in source")
     args = parser.parse_args()
     out = args.out.resolve()
     if out.exists() and any(out.iterdir()):
         parser.error("Output directory must be new/empty; use a new name for credential rotation")
     protect_directory(out)
-    ssid = input("Wi-Fi SSID: ").strip()
+    ssid = args.ssid or input("Wi-Fi SSID: ").strip()
+    if args.ssid:
+        print(f"Wi-Fi SSID: {ssid}")
     wifi_password = getpass.getpass("Wi-Fi password (hidden): ")
-    token = getpass.getpass("Telegram bot token (hidden): ")
-    if args.pair_telegram:
-        from telegram_pairing import pair
-        try:
-            chat_id, user_id = pair(token)
-        except RuntimeError as error:
-            parser.error(str(error))
-    else:
-        chat_id = int(input("Authorized private chat ID: "))
-        user_id = int(input("Authorized user ID: "))
+    token, chat_id, user_id = prompt_telegram(args.pair_telegram, args.visible_token)
     credential = getpass.getpass("US ASCII password (hidden): " if args.password_us else "Numeric Windows PIN (hidden): ")
     repeated = getpass.getpass("Repeat credential (hidden): ")
     if credential != repeated or not credential or len(credential) > (128 if args.password_us else 32):
@@ -132,7 +146,7 @@ def main():
               "credential": credential, "key_interval_ms": 100, "mac": args.mac}
     write_private(out / "agent.json", json.dumps(agent, indent=2))
     write_private(out / "device.json", json.dumps(device, ensure_ascii=True, separators=(",", ":")))
-    print(f"Prepared protected files in {out}. No secrets printed. Do not commit/copy device.json to the agent.")
+    print(f"Prepared protected files in {out}. Do not commit/copy device.json to the agent.")
 
 
 if __name__ == "__main__":

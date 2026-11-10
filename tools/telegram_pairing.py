@@ -27,9 +27,19 @@ def match_pair(message, challenge, now):
     return chat_id, user_id
 
 
+def normalize_token(token):
+    if not isinstance(token, str):
+        raise RuntimeError("Invalid bot token format. Paste the complete BotFather token: digits:letters.")
+    token = token.strip()
+    if len(token) >= 2 and token[0] == token[-1] and token[0] in "\"'":
+        token = token[1:-1].strip()
+    if not re.fullmatch(r"[0-9]{5,20}:[A-Za-z0-9_-]{20,128}", token):
+        raise RuntimeError("Invalid bot token format. Paste only the complete BotFather token (digits:letters), not the bot username or the whole message.")
+    return token
+
+
 def pair(token):
-    if not isinstance(token, str) or not re.fullmatch(r"[0-9]{5,20}:[A-Za-z0-9_-]{20,128}", token):
-        raise RuntimeError("Invalid bot token format; token is not printed")
+    token = normalize_token(token)
     context = ssl.create_default_context()
 
     def call(method, body=None):

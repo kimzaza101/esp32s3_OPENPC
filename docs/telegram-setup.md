@@ -10,7 +10,9 @@
 
 สคริปต์อ่านเฉพาะwired LAN IP/MAC และWindows SIDของบัญชีปัจจุบันให้เอง ถ้าพบหลายEthernetจะหยุดให้เลือกแบบ explicit ไม่เลือกVPNมาใช้ WOL
 
-Wizard ขอWi-Fi SSID/password และToken แบบซ่อนข้อมูลลับ ตรวจ `getMe`/TLS และหากบอตมีwebhookใช้อยู่จะหยุด จากนั้นแสดง `/pair <nonce>` ที่สุ่ม128-bit ให้ส่งใน **private chatกับบอตของตน** ภายใน3นาที ผู้ใช้ต้องกดStartที่บอตด้วย ระบบรับเฉพาะข้อความตรงกับnonce, ไม่เก่ากว่า60s, จากคนจริงในprivate chatที่chatIDตรงsenderID แล้วหาChat ID/User IDให้อัตโนมัติ ไม่ต้องหาค่าจากURLที่มีToken
+Wizard ขอWi-Fi SSID/password และToken โดยตัวช่วยเครื่องนี้แสดง Token ตอนกรอกตามที่ผู้ใช้เลือก ส่วน Wi-Fi password และPINยังซ่อนอยู่ ใช้ `-HideToken` หากต้องการซ่อน Token หรือรัน `prepare.py` ตรง ๆ โดยไม่ใส่ `--visible-token` หากกรอกTokenผิดจะแจ้งให้กรอกเฉพาะTokenใหม่ เก็บค่าWi-FiในRAMของsessionเดิม ไม่ต้องเริ่มใหม่ ยอมรับspaceหัวท้ายและquoteครอบToken แต่ไม่รับusername/ข้อความBotFatherทั้งก้อน
+
+จากนั้นตรวจ `getMe`/TLS และหากบอตมีwebhookใช้อยู่จะให้แก้ก่อนลองใหม่ แล้วแสดง `/pair <nonce>` ที่สุ่ม128-bit ให้ส่งใน **private chatกับบอตของตน** ภายใน3นาที ผู้ใช้ต้องกดStartที่บอตด้วย ระบบรับเฉพาะข้อความตรงกับnonce, ไม่เก่ากว่า60s, จากคนจริงในprivate chatที่chatIDตรงsenderID แล้วหาChat ID/User IDให้อัตโนมัติ ไม่ต้องหาค่าจากURLที่มีToken
 
 เมื่อจับคู่แล้ว wizard ขอPINตัวเลขแบบซ่อน/ยืนยันซ้ำ และสร้างไฟล์localที่จำกัดACLใน`.local/setup` ไม่มีการส่งPINไปTelegram ไม่มีการflash/provisionหรือinstallSYSTEMtaskจากตัวช่วยนี้
 

@@ -44,3 +44,7 @@ Python tests ใช้ HTTPS server จริงบน loopback พร้อม�
 พบว่า Arduino2.0.17 USBCDC ต้องมีทั้ง DTR/RTS สำหรับ `connected` จึงปรับตัวอ่านเฉพาะnativeCDCให้เปิดทั้งคู่ บนCH343ยังปิดทั้งคู่เพื่อไม่ reset/เข้าbootโดยไม่ตั้งใจ ข้อมูลnative telemetryเก็บใน `.local/hardware/diagnostic-native.json`
 
 ยังไม่ทดสอบการส่ง HID keystroke, Telegram end-to-end (ผู้ใช้ยังไม่ได้สร้างบอตในช่วงตรวจ), Wi-FiบนESP, PIN login, standby USB/S5, WOL wakeจริง, prelogin SYSTEM task, encryption/signing และทุกกรณีpower/USB disconnectขณะส่งรหัส ผลที่ผ่านข้างต้นไม่ถือว่าผ่านรายการเหล่านี้
+
+## แก้การกรอก Token
+
+หลังผู้ใช้พบ invalid-token-format เพิ่มvisible token entryในStart-Setupตามที่ผู้ใช้ขอ, ยังคงซ่อนWi-Fi password/PIN, ตัดspaceหัวท้าย/quoteครอบToken และให้retryTokenโดยเก็บค่าWi-FiในRAMของsetup session ตรวจ Pythonทั้งหมด17 test methodsผ่าน รวมกรณีTokenรูปแบบผิดไม่เรียกnetwork, API401แล้วกรอกใหม่ได้, และhidden defaultเมื่อใช้prepare.pyโดยตรง PowerShell parser/compileallผ่าน ยังไม่อ้างว่าTokenจริงหรือการจับคู่Telegramผ่านจนกว่าผู้ใช้กรอกสำเร็จ
