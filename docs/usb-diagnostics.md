@@ -28,6 +28,12 @@ USB mode = OTG/TinyUSB (`USB_MODE=0`), CDC on boot ปิด แต่ register 
 .\.venv\Scripts\python.exe tools\read_usb_diagnostics.py --require-hid --seconds 8 --out .local\hardware\diagnostic-native.json
 ```
 
+## ข้อจำกัดการอัปเดตเมื่อต่อ USB อย่างเดียว
+
+Diagnostic image ตั้ง `telemetry.enableReboot(false)` จึงไม่รับลำดับ DTR/RTS หรือ 1200-baud touch เพื่อรีบูตเข้า ROM downloader ผ่าน CDC การเห็น COM5/HID และอ่าน telemetry ได้ไม่ได้หมายความว่าอยู่ในโหมดแฟลช ตัวนี้ไม่มี Wi-Fi, OTA หรือ Telegram command สำหรับสั่งอัปเดต
+
+หากไม่มีคนอยู่กับบอร์ด ยังไม่มีเส้นทาง remote update ผ่าน firmware นี้ ให้เก็บ image ที่เตรียมไว้ใน PC ก่อน เมื่อต้องแฟลชจึงใช้ COM/UART ตามขั้นตอนเดิม หรือให้คนเข้า download mode ด้วย BOOT/RESET ผ่าน native USB ตาม [คู่มือ Espressif](https://docs.espressif.com/projects/arduino-esp32/en/latest/tutorials/cdc_dfu_flash.html) และตรวจพอร์ตใหม่ก่อนทำต่อ ข้อจำกัดนี้เป็นของ diagnostic image ปัจจุบัน ไม่ได้หมายความว่า ESP32-S3 ทุกโปรแกรมแฟลชผ่าน native USB ไม่ได้
+
 ## คืนโปรแกรมเดิม
 
 ทำเฉพาะเมื่อต้องการย้อนกลับ โดยใช้ COM อย่างเดียวและไฟล์สำรองของบอร์ดนี้:
