@@ -1,11 +1,12 @@
 # แผนทดสอบ
 
-ผลจริงของรอบพัฒนาอยู่ `validation.md` ตารางด้านล่างคือ **สิ่งที่ต้องทดสอบกับฮาร์ดแวร์และผลที่คาดหวัง** ทุกช่องเริ่มเป็น NOT RUN ไม่มีผลผ่านโดยอนุมานจาก build
+ผลจริงของรอบพัฒนาอยู่ `validation.md` ตารางด้านล่างคือ **สิ่งที่ต้องทดสอบกับฮาร์ดแวร์และผลที่คาดหวัง** ทุกช่องเริ่มเป็น NOT RUN ยกเว้นที่ระบุผลสังเกตเฉพาะส่วน ไม่มีผลผ่านโดยอนุมานจาก build
 
 ใช้บัญชีทดสอบที่ไม่มีข้อมูลสำคัญและ credential ชั่วคราว เริ่มจากเช็ค supply/schematic โดยไม่พิมพ์รหัส จดเวลา/สถานะ/USB reset/Telegram messages แบบไม่บันทึกรหัส หยุดทันทีเมื่อปุ่มไปผิด field หรือมี lockout challenge
 
 | กรณี | ขั้นทดสอบ | ผลที่ต้องได้ | ผลจริง |
 |---|---|---|---|
+| Native enumeration/LEDเท่านั้น | Diagnostic image + สายnativeเส้นเดียว | HIDreadyและhostLEDreportโดยไม่ส่งปุ่ม | PASS — HID/CDC COM5, LEDknown, NumLockON; ไม่ครอบคลุมkeystroke/S5 |
 | บอร์ด/ไฟ | ตรวจรุ่น, native USB route, flash size, วัด S5 10 นาที | native OTG และ standby supply ยืนยัน | NOT RUN |
 | เปิดเครื่องอยู่ | `/wake`, `/status`, `/login` เมื่อ target unlocked | ไม่พิมพ์ credential, ไม่ reboot PC | NOT RUN |
 | Sleep | Sleep ด้วยมือแล้ว `/wake` | NIC ปลุก; agent กลับมา; ไม่ถือว่า UI พร้อมเอง | NOT RUN |

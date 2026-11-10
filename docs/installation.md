@@ -10,6 +10,8 @@
 
 PC ต่อ Ethernet, ESP ต่อ Wi-Fi 2.4 GHz บน LAN/VLAN เดียวกัน ปิด AP/client isolation เฉพาะเครือข่ายบ้านที่ต้องให้สื่อสารกัน Router ต้อง bridge Wi-Fi → Ethernet broadcast จอง DHCP ของ PC และ ESP ไม่ใช้ port forwarding WOL/Agent/RDP
 
+สำหรับเครื่องนี้มีตัวช่วย `tools/Start-Setup.ps1` อ่านhost/MAC/SIDและจับคู่บอตด้วยnonceให้เอง ดู [telegram-setup.md](telegram-setup.md) หากใช้วิธีนี้ไม่ต้องคัดลอกChat ID/User IDด้วยตนเอง
+
 สร้างบอตผ่าน BotFather, เก็บ token ใน password manager, เปิด private chat กับบอต ใช้ Telegram `getUpdates` จากเครื่องที่เชื่อถือได้เพื่อหาตัวเลข `message.chat.id` และ `message.from.id` ตรวจทั้งคู่ ไม่ใช้ username แทน ID และไม่โพสต์ token ใน terminal command/history/ภาพหน้าจอ ถ้าเคยตั้ง webhook ต้องเอาออกอย่างตั้งใจ (polling ใช้พร้อม webhook ไม่ได้) เฟิร์มแวร์ไม่ลบ webhook ให้เอง
 
 อ่าน MAC ของ Ethernet และ SID ของบัญชีที่จะปลดล็อก:

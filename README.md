@@ -2,11 +2,11 @@
 
 ระบบ WOL + USB HID + Telegram สำหรับคอมของเจ้าของบัญชี พร้อม Windows Agent ยืนยันสถานะจริงของ physical console และการจำกัดการลองล็อกอิน
 
-**สถานะ: คอมไพล์ได้บนโปรไฟล์อ้างอิง แต่ยังไม่ผ่านการทดสอบกับ ESP32/การปลุก S5 จริง และยังไม่ใช่ระบบล็อกอินอัตโนมัติโดยไม่มีคนตรวจหน้าจอ**
+**สถานะ: คอมไพล์ได้และทดสอบบอร์ดจริงเรื่องบูต, USB HID enumeration และ LED report แล้ว ยังไม่ทดสอบปลุก S5/พิมพ์ PIN จริง และยังไม่ใช่ระบบล็อกอินอัตโนมัติโดยไม่มีคนตรวจหน้าจอ**
 
 `/wake_login` ส่ง WOL แล้วรอ Windows Agent และ USB จากนั้นออกคำขอยืนยันหน้าจอพร้อม nonce อายุ 90 วินาที ผู้ใช้ต้องเห็นบัญชี/ช่อง PIN ที่ถูกต้องและส่ง `/login <nonce>` จึงเริ่มพิมพ์ ไม่ใช้ ping, USB enumeration หรือ delay เดียวเป็นหลักฐานว่าช่องรหัสพร้อม ระบบนี้ยังไม่มีตัวตรวจ focus บน Secure Desktop; หากมองหน้าจอไม่ได้ ให้ใช้ `/wake` อย่างเดียว หรือ Remote Desktop ผ่าน VPN ที่ตั้งค่าแยกไว้
 
-ข้อมูลที่ยืนยันจากผู้ใช้: ใช้เครื่องนี้, Windows Hello PIN, บอร์ดมี COM และ USB, ต้องการใช้ไฟ USB ของคอมขณะ shutdown รุ่นบอร์ดและไฟ USB ใน S5 ยังไม่ยืนยัน รายละเอียดเครื่องที่อ่านจริงอยู่ใน [hardware-verification.md](docs/hardware-verification.md)
+ข้อมูลที่ยืนยันจากผู้ใช้: ใช้เครื่องนี้, Windows Hello PIN, บอร์ดสกรีน `ESP32S3 2025-V1.4` มี COM และ USB, ต้องการใช้ไฟ USB ของคอมขณะ shutdown อ่าน ROM ผ่าน COM4 ได้ว่าเป็น S3 rev0.2, Flash 16 MB และ embedded PSRAM 8 MB; ไฟ USB ใน S5 และ schematic ผู้ผลิตยังไม่ยืนยัน รายละเอียดอยู่ใน [hardware-verification.md](docs/hardware-verification.md)
 
 ## ไฟล์หลัก
 
@@ -15,6 +15,7 @@
 | Firmware | `src/`, `include/`, `platformio.ini` |
 | Windows Agent ก่อนล็อกอิน | `windows-agent/agent.py`, Scheduled Task แบบ SYSTEM |
 | เตรียมข้อมูลลับ/ใบรับรอง | `tools/prepare.py`, `tools/provision.py` |
+| ตัวช่วยตั้งค่าเครื่องนี้/จับคู่บอต | `tools/Start-Setup.ps1`, [telegram-setup.md](docs/telegram-setup.md) |
 | โครงสร้างและความหมายสถานะ | [architecture.md](docs/architecture.md) |
 | USB / ไฟเลี้ยง | [wiring.md](docs/wiring.md) |
 | ติดตั้งและแฟลช | [installation.md](docs/installation.md) |
@@ -47,10 +48,14 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r tools\requirements.txt
 .\.venv\Scripts\pio.exe run -e esp32s3
 .\.venv\Scripts\pio.exe run -e lab
+.\.venv\Scripts\pio.exe run -e esp32s3-n16r8
+.\.venv\Scripts\pio.exe run -e diagnostic-n16r8
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
 .\.venv\Scripts\python.exe tools\run_native_tests.py
 ```
 
 โปรไฟล์ `esp32s3` ปฏิเสธการอ่าน/เขียน vault หากยังไม่มี Flash Encryption และ Secure Boot จริง **การ build สำเร็จไม่ได้เปิดสองอย่างนี้** ต้องทำกระบวนการ bootloader/signing ตามคู่มือ Espressif และตรวจบอร์ดก่อน โปรไฟล์ `lab` ยอมเก็บข้อมูลใน flash แบบอ่านคืนได้ ใช้เฉพาะข้อมูลทดสอบที่ยอมให้รั่วได้
 
-Git ตั้ง branch `main`, ไม่ track `.local/`, `.venv/`, `.pio/` หรือไฟล์กุญแจ ไม่มี remote ถูกกำหนดและยังไม่ได้เผยแพร่ GitHub
+บอร์ดที่ตรวจพบใช้โปรไฟล์ `esp32s3-n16r8` หรือ `diagnostic-n16r8` ตาม [คู่มือตรวจ USB แบบไม่ส่งปุ่ม](docs/usb-diagnostics.md) โหมดตรวจมี HID + CDC สำหรับอ่านสถานะผ่านสาย USB เส้นเดียว ไม่เปิด Wi-Fi และไม่โหลด/พิมพ์ credential ส่วนการใช้งานจริงใช้ HID-only
+
+Git ใช้ branch `main` และ private repository [kimzaza101/esp32s3_OPENPC](https://github.com/kimzaza101/esp32s3_OPENPC), ไม่ track `.local/`, `.venv/`, `.pio/`, firmware backup หรือไฟล์กุญแจ

@@ -16,7 +16,7 @@ static void leds(void*,esp_event_base_t,int32_t,void* data){
     portENTER_CRITICAL(&ledMux);ledKnown=true;numLock=event->numlock;capsLock=event->capslock;
     portEXIT_CRITICAL(&ledMux);
 }
-void beginHid(){keyboard.onEvent(ARDUINO_USB_HID_KEYBOARD_LED_EVENT,leds);keyboard.begin();USB.begin();}
+void beginHid(){USB.usbAttributes(0x80);keyboard.onEvent(ARDUINO_USB_HID_KEYBOARD_LED_EVENT,leds);keyboard.begin();USB.begin();}
 bool hidReady(){return hid.ready();}
 bool hidLedsKnown(){portENTER_CRITICAL(&ledMux);bool x=ledKnown;portEXIT_CRITICAL(&ledMux);return x;}
 bool hidNumLock(){portENTER_CRITICAL(&ledMux);bool x=numLock;portEXIT_CRITICAL(&ledMux);return x;}

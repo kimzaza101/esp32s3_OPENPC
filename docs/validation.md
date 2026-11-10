@@ -1,6 +1,6 @@
 # ผลตรวจจริง — 10 พฤศจิกายน 2026
 
-รอบนี้ตรวจบนเครื่อง Windows ของผู้ใช้ใน `D:\esp32s3_OPENPC` ผลด้านล่างเป็น software/local probe เท่านั้น ไม่มีการแฟลช ESP, shutdown/Sleep/lock Windows, ติดตั้ง SYSTEM task หรือทดลอง credential จริง
+รอบแรกตรวจบนเครื่อง Windows ของผู้ใช้ใน `D:\esp32s3_OPENPC` ตารางแรกเป็น software/local probe ก่อนแฟลช ส่วนผลตรวจบอร์ดจริงหลังผู้ใช้อนุญาตให้ดำเนินการต่ออยู่ในส่วนถัดไป ไม่ได้ shutdown/Sleep/lock Windows, ติดตั้ง SYSTEM task หรือทดลอง credential จริง
 
 | การตรวจ | ผลจริง |
 |---|---|
@@ -22,4 +22,25 @@ Python tests ใช้ HTTPS server จริงบน loopback พร้อม�
 
 ยังไม่ได้ทดสอบ: รุ่นบอร์ดจริง/standby USB/S5/WOL over Wi-Fi bridge, HID enumeration/LED/key delivery, PIN auto-submit, เปลี่ยน layoutบน Secure Desktop, ก่อนล็อกอินจริง, Telegram bot end-to-end, ผลล็อกอิน/Explorerหลัง boot, account lockout, disconnect timing, power failure, encrypted vault readback, secure boot/signing และ production hardening ดู checklist `testing.md` ที่ทุก hardware case เป็น NOT RUN
 
-ไม่มีข้อมูลลับจริงถูก provision หรือ commit ไม่มี remote Git/GitHub ถูกตั้งขึ้นในรอบนี้
+ไม่มีข้อมูลลับจริงถูก provision หรือ commit
+
+## รอบฮาร์ดแวร์และ GitHub
+
+| การตรวจจริง | ผล |
+|---|---|
+| GitHub | สร้าง private repo `kimzaza101/esp32s3_OPENPC`, push `main` และตรวจ visibility จริง |
+| ROM ผ่าน COM4/CH343 | ESP32-S3 QFN56 rev0.2, Flash16MB quad3.3V, embedded PSRAM8MB, crystal40MHz |
+| Security info | Secure Boot disabled / Flash Encryption disabled; ไม่เผาหรือแก้ eFuse |
+| สำรอง firmware เดิม | อ่านครบ16,777,216bytes แล้ว `verify_flash` digest ตรงกับบอร์ด; backup+SHA256 manifestเก็บเฉพาะ `.local/backups` |
+| Build โปรไฟล์บอร์ดจริง | `esp32s3-n16r8` และ `diagnostic-n16r8` PASS; DIO80MHz, ไม่เปิดPSRAM |
+| Diagnostic flash | PASS — bootloader/partition/app hash verifiedโดย esptool, ไม่โหลด credential |
+| Boot จริงผ่านUART | ได้ DIAG_STATUS 7ตัวอย่างผ่านCOM4, `key_output=disabled`, HIDยังไม่readyเมื่อสายอยู่COM |
+| Native USB จริง | ผู้ใช้ย้ายสายเส้นเดียวไปUSB; Windowsเห็นCompositeDevice + HID Keyboard + CDC COM5 (status OK) |
+| Native telemetry | อ่านผ่านCOM5ได้9ตัวอย่าง, `hid_ready=1`, `led_known=1`, `num_lock=1`, `caps_lock=0`, ไม่ส่งปุ่ม |
+| Python หลังเพิ่มpairing | PASS — 13 test methods (Agent9 + pairing4) |
+| C++ policy regression | PASS — 10 scenarios |
+| PowerShell/setup detection | Parser PASS; พบphysical wired adapterที่ใช้ตั้งค่าเพียงหนึ่งตัว |
+
+พบว่า Arduino2.0.17 USBCDC ต้องมีทั้ง DTR/RTS สำหรับ `connected` จึงปรับตัวอ่านเฉพาะnativeCDCให้เปิดทั้งคู่ บนCH343ยังปิดทั้งคู่เพื่อไม่ reset/เข้าbootโดยไม่ตั้งใจ ข้อมูลnative telemetryเก็บใน `.local/hardware/diagnostic-native.json`
+
+ยังไม่ทดสอบการส่ง HID keystroke, Telegram end-to-end (ผู้ใช้ยังไม่ได้สร้างบอตในช่วงตรวจ), Wi-FiบนESP, PIN login, standby USB/S5, WOL wakeจริง, prelogin SYSTEM task, encryption/signing และทุกกรณีpower/USB disconnectขณะส่งรหัส ผลที่ผ่านข้างต้นไม่ถือว่าผ่านรายการเหล่านี้

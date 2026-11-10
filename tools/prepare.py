@@ -95,6 +95,7 @@ def main():
     parser.add_argument("--out", type=Path, default=Path(".local/setup"))
     parser.add_argument("--telegram-ca", type=Path, help="Optional verified public Telegram trust anchor")
     parser.add_argument("--password-us", action="store_true", help="ASCII US-layout password instead of numeric PIN")
+    parser.add_argument("--pair-telegram", action="store_true", help="Discover owner IDs using a private random challenge")
     args = parser.parse_args()
     out = args.out.resolve()
     if out.exists() and any(out.iterdir()):
@@ -103,8 +104,15 @@ def main():
     ssid = input("Wi-Fi SSID: ").strip()
     wifi_password = getpass.getpass("Wi-Fi password (hidden): ")
     token = getpass.getpass("Telegram bot token (hidden): ")
-    chat_id = int(input("Authorized private chat ID: "))
-    user_id = int(input("Authorized user ID: "))
+    if args.pair_telegram:
+        from telegram_pairing import pair
+        try:
+            chat_id, user_id = pair(token)
+        except RuntimeError as error:
+            parser.error(str(error))
+    else:
+        chat_id = int(input("Authorized private chat ID: "))
+        user_id = int(input("Authorized user ID: "))
     credential = getpass.getpass("US ASCII password (hidden): " if args.password_us else "Numeric Windows PIN (hidden): ")
     repeated = getpass.getpass("Repeat credential (hidden): ")
     if credential != repeated or not credential or len(credential) > (128 if args.password_us else 32):
