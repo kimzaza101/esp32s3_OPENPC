@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "ssid": "<WIFI_SSID>",
+  "wifi_password": "<ENTER_WITH_LOCAL_WIZARD>",
+  "telegram_token": "<ENTER_WITH_LOCAL_WIZARD>",
+  "chat_id": 0,
+  "user_id": 0,
+  "mac": "<ETHERNET_MAC_COLON_SEPARATED>",
+  "agent_host": "<PC_RESERVED_LAN_IP>",
+  "agent_port": 8443,
+  "agent_key": "<GENERATED_256_BIT_HEX>",
+  "agent_ca": "<GENERATED_PRIVATE_CA_PEM>",
+  "telegram_ca": "<VERIFIED_TELEGRAM_ROOT_CA_PEM>",
+  "target_sid": "<TARGET_WINDOWS_SID>",
+  "credential_kind": "numeric_pin",
+  "credential": "<ENTER_WITH_LOCAL_WIZARD>",
+  "key_interval_ms": 100
+}

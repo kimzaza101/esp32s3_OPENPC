@@ -1,0 +1,4 @@
+platformio==6.1.19
+pyserial==3.5
+cryptography==50.0.2
+ziglang==0.13.0; platform_system == "Windows"

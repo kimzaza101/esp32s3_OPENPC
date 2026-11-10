@@ -1,0 +1,131 @@
+"""Create local TLS/agent files and a UART provisioning bundle; never prints secrets."""
+from __future__ import annotations
+import argparse
+import csv
+import getpass
+import ipaddress
+import json
+from pathlib import Path
+import secrets
+import socket
+import ssl
+import subprocess
+import sys
+from datetime import datetime, timedelta, timezone
+
+from cryptography import x509
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import rsa
+from cryptography.x509.oid import ExtendedKeyUsageOID, NameOID
+
+
+def protect_directory(path: Path):
+    path.mkdir(parents=True, exist_ok=True)
+    if sys.platform == "win32":
+        identity = subprocess.check_output(["whoami", "/user", "/fo", "csv", "/nh"], text=True)
+        sid = next(csv.reader([identity.strip()]))[1]
+        subprocess.run(["icacls", str(path), "/inheritance:r", "/grant:r", f"*{sid}:(OI)(CI)F",
+                        "*S-1-5-18:(OI)(CI)F", "*S-1-5-32-544:(OI)(CI)F"], check=True,
+                       stdout=subprocess.DEVNULL)
+    else:
+        path.chmod(0o700)
+
+
+def write_private(path: Path, data: str | bytes):
+    if isinstance(data, str):
+        data = data.encode("utf-8")
+    with path.open("xb") as file:
+        file.write(data)
+    if sys.platform != "win32":
+        path.chmod(0o600)
+
+
+def telegram_trust_anchor() -> str:
+    # Python 3.13+ returns the actually VERIFIED chain, including its trust anchor.
+    context = ssl.create_default_context()
+    with socket.create_connection(("api.telegram.org", 443), timeout=8) as connection:
+        with context.wrap_socket(connection, server_hostname="api.telegram.org") as tls:
+            chain = tls.get_verified_chain()
+    root = x509.load_der_x509_certificate(chain[-1])
+    if root.subject != root.issuer or not root.extensions.get_extension_for_class(x509.BasicConstraints).value.ca:
+        raise RuntimeError("Verified chain did not include a self-signed CA; provide --telegram-ca")
+    root.verify_directly_issued_by(root)
+    return root.public_bytes(serialization.Encoding.PEM).decode()
+
+
+def make_certificates(out: Path, host: str):
+    now = datetime.now(timezone.utc)
+    key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "Remote PC private CA")])
+    ca = (x509.CertificateBuilder().subject_name(name).issuer_name(name).public_key(key.public_key())
+          .serial_number(x509.random_serial_number()).not_valid_before(now - timedelta(days=1))
+          .not_valid_after(now + timedelta(days=730)).add_extension(x509.BasicConstraints(ca=True, path_length=0), True)
+          .add_extension(x509.KeyUsage(False, False, False, False, False, True, True, False, False), True)
+          .add_extension(x509.SubjectKeyIdentifier.from_public_key(key.public_key()), False)
+          .add_extension(x509.AuthorityKeyIdentifier.from_issuer_public_key(key.public_key()), False)
+          .sign(key, hashes.SHA256()))
+    server_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    try:
+        san = x509.IPAddress(ipaddress.ip_address(host))
+    except ValueError:
+        san = x509.DNSName(host)
+    server = (x509.CertificateBuilder().subject_name(x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, host)]))
+              .issuer_name(name).public_key(server_key.public_key()).serial_number(x509.random_serial_number())
+              .not_valid_before(now - timedelta(days=1)).not_valid_after(now + timedelta(days=365))
+              .add_extension(x509.BasicConstraints(ca=False, path_length=None), True)
+              .add_extension(x509.KeyUsage(True, False, True, False, False, False, False, False, False), True)
+              .add_extension(x509.SubjectKeyIdentifier.from_public_key(server_key.public_key()), False)
+              .add_extension(x509.AuthorityKeyIdentifier.from_issuer_public_key(key.public_key()), False)
+              .add_extension(x509.SubjectAlternativeName([san]), False)
+              .add_extension(x509.ExtendedKeyUsage([ExtendedKeyUsageOID.SERVER_AUTH]), False)
+              .sign(key, hashes.SHA256()))
+    for filename, obj in (("ca.key", key), ("server.key", server_key)):
+        write_private(out / filename, obj.private_bytes(serialization.Encoding.PEM,
+                      serialization.PrivateFormat.PKCS8, serialization.NoEncryption()))
+    write_private(out / "ca.pem", ca.public_bytes(serialization.Encoding.PEM))
+    write_private(out / "server.pem", server.public_bytes(serialization.Encoding.PEM))
+    return ca.public_bytes(serialization.Encoding.PEM).decode()
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--host", required=True, help="Reserved LAN IPv4 or DNS name of Windows PC")
+    parser.add_argument("--target-sid", required=True)
+    parser.add_argument("--mac", required=True, help="Wired Ethernet MAC, colon-separated")
+    parser.add_argument("--out", type=Path, default=Path(".local/setup"))
+    parser.add_argument("--telegram-ca", type=Path, help="Optional verified public Telegram trust anchor")
+    parser.add_argument("--password-us", action="store_true", help="ASCII US-layout password instead of numeric PIN")
+    args = parser.parse_args()
+    out = args.out.resolve()
+    if out.exists() and any(out.iterdir()):
+        parser.error("Output directory must be new/empty; use a new name for credential rotation")
+    protect_directory(out)
+    ssid = input("Wi-Fi SSID: ").strip()
+    wifi_password = getpass.getpass("Wi-Fi password (hidden): ")
+    token = getpass.getpass("Telegram bot token (hidden): ")
+    chat_id = int(input("Authorized private chat ID: "))
+    user_id = int(input("Authorized user ID: "))
+    credential = getpass.getpass("US ASCII password (hidden): " if args.password_us else "Numeric Windows PIN (hidden): ")
+    repeated = getpass.getpass("Repeat credential (hidden): ")
+    if credential != repeated or not credential or len(credential) > (128 if args.password_us else 32):
+        parser.error("Credential mismatch or invalid length")
+    if (args.password_us and any(not 32 <= ord(c) <= 126 for c in credential)) or (
+            not args.password_us and any(c not in "0123456789" for c in credential)):
+        parser.error("Only printable US ASCII passwords or numeric PINs are supported")
+    telegram_ca = args.telegram_ca.read_text(encoding="ascii") if args.telegram_ca else telegram_trust_anchor()
+    agent_ca = make_certificates(out, args.host)
+    key = secrets.token_hex(32)
+    agent = {"bind": "0.0.0.0", "port": 8443, "agent_key": key, "target_sid": args.target_sid,
+             "certificate": str(out / "server.pem"), "private_key": str(out / "server.key")}
+    device = {"schema": 1, "ssid": ssid, "wifi_password": wifi_password, "telegram_token": token,
+              "chat_id": chat_id, "user_id": user_id, "agent_host": args.host, "agent_port": 8443,
+              "agent_key": key, "agent_ca": agent_ca, "telegram_ca": telegram_ca,
+              "target_sid": args.target_sid, "credential_kind": "password_us" if args.password_us else "numeric_pin",
+              "credential": credential, "key_interval_ms": 100, "mac": args.mac}
+    write_private(out / "agent.json", json.dumps(agent, indent=2))
+    write_private(out / "device.json", json.dumps(device, ensure_ascii=True, separators=(",", ":")))
+    print(f"Prepared protected files in {out}. No secrets printed. Do not commit/copy device.json to the agent.")
+
+
+if __name__ == "__main__":
+    main()
