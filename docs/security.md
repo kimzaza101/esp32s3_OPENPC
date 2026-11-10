@@ -17,9 +17,11 @@
 
 ใช้ data partition `vault` subtype 0x40 มี flag `encrypted`, เขียนด้วย `esp_partition_write` แบบ 32-byte aligned ไม่ใช้ NVS เก็บ PIN/token เพราะ flash encryption อย่างเดียวไม่ได้หมายความว่า NVS ปกติถูกเข้ารหัส ข้อมูล NVS ที่ใช้คือ offset กับ attempt latch เท่านั้น
 
-Production profile ปฏิเสธ vault เมื่อ `esp_flash_encryption_enabled()` หรือ eFuse Secure Boot ยังไม่เปิด มาตรการนี้เป็น **เงื่อนไขขั้นต่ำ** ไม่ใช่ attestation ว่า bootloader/eFuses ถูก harden ครบ ตรวจ release-mode, debug/JTAG/ROM download policy และ signing เพิ่มด้วย
+Vault format ยังไม่มี MAC/AEAD หรือการกัน rollback ของข้อมูลเอง Flash Encryption ป้องกันการอ่าน plaintext ส่วน Secure Boot ตรวจโค้ดที่รัน ไม่ได้ทำให้ data partition มีความสมบูรณ์หรือป้องกันการนำ ciphertext เก่ากลับมาเขียน
 
-Arduino/PlatformIO build ปัจจุบันใช้ prebuilt bootloader และ SDK ไม่ตั้ง security eFuses ให้ ไม่มี secure boot signing pipeline ที่ผ่านการทดสอบ ไม่มีการ burn eFuse ในงานนี้ การนำไป production ต้อง rebuild bootloader/Arduino-as-IDF-component ให้ตรงเวอร์ชัน, เลือก Flash Encryption release mode และ Secure Boot V2, backup กุญแจ offline, วางแผน signed app updates และตรวจ encrypted partition readback ตามเอกสาร Espressif **ห้าม flash unsigned image ลง secure-boot device** และไม่ใช้คำสั่ง burn ทั่วไปโดยไม่ตรวจรุ่น/สถานะ eFuse เพราะย้อนกลับไม่ได้
+Production profile ปฏิเสธ vault จนกว่า `esp_get_flash_encryption_mode()` จะเป็น Release, eFuse Secure Boot เปิด และ partition มี encrypted flag ครบ มาตรการนี้เป็น **เงื่อนไขขั้นต่ำ** ไม่ใช่ attestation ว่า bootloader/eFuses ถูก harden ครบ ต้องตรวจ debug/JTAG/ROM download policy, key protections และ signing เพิ่มด้วย
+
+โปรไฟล์ reference/diagnostic เดิมใช้ prebuilt SDK/bootloader ส่วน `secure-sdk-check` และ `secure-release` สร้าง SDK/bootloader จาก source บน Arduino3.3.12/IDF5.5.5; release เปิดการเซ็น Secure Boot V2/Flash Encryption Release mode และถูกกัน generic upload ไว้ ดูขั้นเตรียมไฟล์ กุญแจ การตรวจ offline และ activation ที่ยังไม่ได้ทำใน [permanent-security.md](permanent-security.md) ไม่มีการ burn eFuse ในรอบเตรียมนี้ ผลตรวจไฟล์ไม่ใช่การยืนยันว่า hardware encryption/recovery ผ่านแล้ว **ห้าม flash unsigned image ลง secure-boot device**
 
 `lab` เป็น opt-in ที่ข้ามเงื่อนไขเก็บ vault: บนชิปธรรมดา PIN, Wi-Fi password, bot token และ agent key อ่านออกจาก flash ได้ ใช้บัญชี/บอตทดสอบชั่วคราวเท่านั้น ข้อจำกัดนี้ถูกแจ้งเมื่อบูตและในคู่มือ ไม่อ้างว่า profile นี้ปลอดภัยสำหรับข้อมูลจริง
 

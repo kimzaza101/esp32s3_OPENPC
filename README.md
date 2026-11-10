@@ -21,6 +21,7 @@
 | ติดตั้งและแฟลช | [installation.md](docs/installation.md) |
 | BIOS และ Windows | [windows-setup.md](docs/windows-setup.md) |
 | ความปลอดภัย/ข้อจำกัด | [security.md](docs/security.md) |
+| เตรียม PIN ถาวร / signing / recovery | [permanent-security.md](docs/permanent-security.md) |
 | ทดสอบ | [testing.md](docs/testing.md), [validation.md](docs/validation.md) |
 | แก้ปัญหา | [troubleshooting.md](docs/troubleshooting.md) |
 | เอกสาร API ทางการ | [sources.md](docs/sources.md) |
@@ -54,7 +55,7 @@ python -m venv .venv
 .\.venv\Scripts\python.exe tools\run_native_tests.py
 ```
 
-โปรไฟล์ `esp32s3` ปฏิเสธการอ่าน/เขียน vault หากยังไม่มี Flash Encryption และ Secure Boot จริง **การ build สำเร็จไม่ได้เปิดสองอย่างนี้** ต้องทำกระบวนการ bootloader/signing ตามคู่มือ Espressif และตรวจบอร์ดก่อน โปรไฟล์ `lab` ยอมเก็บข้อมูลใน flash แบบอ่านคืนได้ ใช้เฉพาะข้อมูลทดสอบที่ยอมให้รั่วได้
+โปรไฟล์ปกติปฏิเสธ vault จนกว่า Flash Encryption เป็น Release mode, Secure Boot เปิด และ encrypted partition พร้อม **การ build สำเร็จไม่ได้เปิดสองอย่างนี้** โปรไฟล์ `secure-release` เตรียมการเซ็น/SDK จาก source และกัน generic upload ไว้ตาม [คู่มือ PIN ถาวร](docs/permanent-security.md); ยังไม่ผ่าน first boot/recovery บนบอร์ดจริง โปรไฟล์ `lab` ใช้เฉพาะข้อมูลทดสอบที่ยอมให้รั่วได้
 
 บอร์ดที่ตรวจพบใช้โปรไฟล์ `esp32s3-n16r8` หรือ `diagnostic-n16r8` ตาม [คู่มือตรวจ USB แบบไม่ส่งปุ่ม](docs/usb-diagnostics.md) โหมดตรวจมี HID + CDC สำหรับอ่านสถานะผ่านสาย USB เส้นเดียว ไม่เปิด Wi-Fi และไม่โหลด/พิมพ์ credential ส่วนการใช้งานจริงใช้ HID-only
 

@@ -67,3 +67,29 @@ Python tests ใช้ HTTPS server จริงบน loopback พร้อม�
 | Python regression | PASS — 21 test methods รวมtrusted-chain/empty-chain/untrusted-root/TLS rejection |
 
 Preflightเปิดlistenerชั่วคราวเฉพาะ127.0.0.1กับrandom portและปิดเมื่อจบ ไม่ใช่การติดตั้งSYSTEMtask ไม่ทดสอบpreloginหรือPINจริง ไม่เปลี่ยนไฟล์setupเดิม ไม่ provisioncredentialไปESP และไม่แก้eFuse
+
+## เตรียม PIN ถาวร — offline เท่านั้น
+
+ผู้ใช้เลือกเตรียม PIN ถาวรก่อน ตรวจ eFuse ผ่าน COM แบบอ่านอย่างเดียว พบ Secure Boot/Flash Encryption ยังปิด, key blocks0–2 ว่าง อ่าน/เขียนได้, purpose USER, ไม่มี revoke slots0–2 และยังไม่มี Secure Download Mode จากนั้นผู้ใช้ย้ายสายกลับ USB จึงไม่เปิด COM/ลองอัปโหลดอีก
+
+| การตรวจรอบนี้ | ผลจริง |
+|---|---|
+| SDK/source build | `secure-sdk-check` PASS — Arduino3.3.12 + IDF5.5.5, espressif32 8.0.0, USB sources pin commit |
+| Secure Release build | PASS — SDK/bootloader สร้างจาก source, effective config เป็น SBv2 RSA-3072 + Flash Encryption Release + secure ROM download |
+| Legacy profile regression | `esp32s3-n16r8` PASS หลังเปลี่ยน runtime guard และแก้ compiler compatibility |
+| ขนาด Release app | static RAM52,368bytes/327,680; flash1,057,573bytes/3,145,728 ก่อน padding/signature |
+| Key set | RSA3072 สองคู่และ unique32-byte XTS key, ACL ป้องกัน, manifest ผูก MAC/audit hash; อยู่เฉพาะ `.local` |
+| Boot/app signatures | bootloader40,960bytes เซ็นสองกุญแจ; appหลัก/สำรองชุดละ1,118,208bytes ตรวจด้วย espsecure และ independent RSA-PSS/key/CRC/digest/Montgomery checker |
+| eFuse digest artifacts | SHA256 ของ RSA public-key block ใน signed image ตรงกับไฟล์ digest สำหรับแต่ละกุญแจ |
+| Partition layout | ตรวจ exact offsets/size/encrypted flag และ MD5 ของ binary table |
+| Vault/ciphertext | vault131,072bytes; encrypt/decrypt round-trip6ส่วนที่ absolute offsets ผ่าน; offsetผิดต้องไม่คืน plaintext เดิม |
+| Tamper rejection | เปลี่ยน byte ใน app แล้ว signature check ปฏิเสธ |
+| Recovery archive | ZIP CRC, กุญแจและไฟล์ภาพทุกไฟล์ใน archive เทียบกับต้นทางครบ ไม่มี vault plaintext ใน kit |
+| Generic upload guard | เรียก `secure-release -t upload` แล้วถูก pre-hook ปฏิเสธก่อน serial access; ไม่แฟลช |
+| Regression | Python25 methods PASS; nativeC++10 scenarios PASS; compileall PASS |
+
+ชุดไฟล์พร้อม review อยู่ `.local/security/candidate` ตาม [permanent-security.md](permanent-security.md) การไม่มี external drive ไม่ขวางการเตรียม แต่สำเนานี้ยังอยู่เครื่องเดียว ไม่ถือเป็น independent/offline backup ผล software เหล่านี้ยังไม่พิสูจน์ secure first boot, key/eFuse hardening หลังเปิดจริง, ciphertext vault บนชิป หรือ UART recovery จริง
+
+ระหว่างย้าย SDK พบ FreeRTOS include path, USB/FS selective dependencies, TLS PSK compile gate ของ Arduino และชนิด uint32_t กับ std::min ต่างจาก compiler เก่า จัด config/ชนิดให้ถูกต้องแล้ว Release buildผ่าน ไม่มีการปิด TLS verification นอกจากนี้เคยพบ compiler process crash ใน build-check ระหว่าง parallel build; รันซ้ำด้วย4jobsแล้วผ่าน Release8jobsผ่าน ไม่ใช้ผล build ที่ล้มเป็น artifact
+
+ยังไม่เขียน eFuse, ไม่เขียน PIN/credentials ลงบอร์ด, ไม่ติดตั้ง SYSTEMtask และไม่ทดสอบ PIN/WOL/S5 จริง

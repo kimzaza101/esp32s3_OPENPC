@@ -13,7 +13,8 @@ static unsigned int successes=0;
 static void change(PcState s,const String& reason){state=s;notifyUser(String(stateName(s))+"\n"+reason);}
 static void stop(PcState s,const String& reason){
     if(job==Job::Wake)cancelWol();
-    if(hidBusy())cancelHid();confirmation[0]=0;job=Job::Idle;loginAfterWake=false;
+    if(hidBusy())cancelHid();
+    confirmation[0]=0;job=Job::Idle;loginAfterWake=false;
     change(s,reason);
 }
 static void challenge(const Config& c,uint32_t now){

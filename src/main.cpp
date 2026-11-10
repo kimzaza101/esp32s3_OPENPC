@@ -1,7 +1,7 @@
 #include "runtime.h"
 static Config config;
 void setup(){
-    Serial.begin(115200);provisionWindow();
+    Serial.begin(115200);logVaultProtectionStatus();provisionWindow();
     if(!loadVault(config)){Serial.println("No usable vault. Provision locally; reset to reopen UART window.");return;}
     commandQueue=xQueueCreate(8,sizeof(Command));noticeQueue=xQueueCreate(12,sizeof(Notice));
     evidenceQueue=xQueueCreate(1,sizeof(Evidence));

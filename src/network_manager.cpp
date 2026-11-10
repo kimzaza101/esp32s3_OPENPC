@@ -101,7 +101,7 @@ void networkTask(void*){
             if(!pollAgent(c,e)){e.valid=false;e.receivedMs=millis();}
             xQueueOverwrite(evidenceQueue,&e);
         }
-        if(elapsed(millis(),lastTelegram,1000+std::min(failures,6u)*1000)){
+        if(elapsed(millis(),lastTelegram,1000+std::min<uint32_t>(failures,6)*1000)){
             lastTelegram=millis();if(pollTelegram(c,offset,baseline))failures=0;else ++failures;
         }
         if(!havePending)havePending=xQueueReceive(noticeQueue,&pending,0)==pdTRUE;

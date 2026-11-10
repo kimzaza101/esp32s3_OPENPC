@@ -2,3 +2,7 @@ platformio==6.1.19
 pyserial==3.5
 cryptography==50.0.2
 ziglang==0.13.0; platform_system == "Windows"
+PyYAML==6.0.3
+bitstring==4.3.1
+reedsolo==1.7.0
+ecdsa==0.19.2

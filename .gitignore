@@ -1,5 +1,9 @@
 .venv/
+.venv-idf/
+/sdkconfig.secure-*
+/sdkconfig.*.old
 .pio/
+managed_components/
 __pycache__/
 *.py[cod]
 .local/

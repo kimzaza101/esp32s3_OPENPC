@@ -7,7 +7,17 @@
 #include <mbedtls/platform_util.h>
 
 bool vaultProtected(){
-    return esp_flash_encryption_enabled()&&esp_efuse_read_field_bit(ESP_EFUSE_SECURE_BOOT_EN);
+    auto p=esp_partition_find_first(ESP_PARTITION_TYPE_DATA,
+        static_cast<esp_partition_subtype_t>(0x40),"vault");
+    return esp_get_flash_encryption_mode()==ESP_FLASH_ENC_MODE_RELEASE&&
+        esp_efuse_read_field_bit(ESP_EFUSE_SECURE_BOOT_EN)&&p&&p->encrypted;
+}
+void logVaultProtectionStatus(){
+    auto p=esp_partition_find_first(ESP_PARTITION_TYPE_DATA,
+        static_cast<esp_partition_subtype_t>(0x40),"vault");
+    Serial.printf("SECURITY_STATUS secure_boot=%u flash_release=%u encrypted_vault=%u\n",
+        esp_efuse_read_field_bit(ESP_EFUSE_SECURE_BOOT_EN),
+        esp_get_flash_encryption_mode()==ESP_FLASH_ENC_MODE_RELEASE,p&&p->encrypted);
 }
 static bool allowed(){
 #ifdef LAB_ALLOW_PLAINTEXT_VAULT

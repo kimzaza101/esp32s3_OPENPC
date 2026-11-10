@@ -15,7 +15,8 @@ const char* stateName(PcState s) {
 bool parseMac(const std::string& v, std::array<uint8_t,6>& mac) {
     if (v.size()!=17) return false;
     auto hex=[](char c)->int { if(c>='0'&&c<='9')return c-'0'; if(c>='a'&&c<='f')return c-'a'+10;
-        if(c>='A'&&c<='F')return c-'A'+10; return -1; };
+        if(c>='A'&&c<='F')return c-'A'+10;
+        return -1; };
     for(size_t i=0;i<6;++i) {
         int a=hex(v[3*i]),b=hex(v[3*i+1]);
         if(a<0||b<0||(i<5&&v[3*i+2]!=':'))return false;

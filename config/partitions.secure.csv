@@ -1,0 +1,7 @@
+# Bootloader has 64 KB before partition table; app offsets aligned for signed SBv2 images.
+# Name,Type,SubType,Offset,Size,Flags
+nvs,data,nvs,0x11000,0x6000,
+otadata,data,ota,0x17000,0x2000,
+app0,app,ota_0,0x20000,0x300000,
+app1,app,ota_1,0x320000,0x300000,
+vault,data,0x40,0x620000,0x20000,encrypted

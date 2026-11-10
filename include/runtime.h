@@ -17,6 +17,7 @@ struct Config {
 bool loadVault(Config& config);
 void provisionWindow();
 bool vaultProtected();
+void logVaultProtectionStatus();
 bool loadAttemptLatch();
 bool setAttemptLatch(bool value);
 void beginWifi(const Config& config);

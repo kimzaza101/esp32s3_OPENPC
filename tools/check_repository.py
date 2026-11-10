@@ -7,7 +7,7 @@ files = subprocess.check_output(["git", "ls-files", "-z"]).decode().split("\0")
 errors = []
 for name in filter(None, files):
     path = Path(name)
-    if name.startswith((".local/", ".venv/", ".pio/")) or path.suffix in (".pem", ".key", ".pfx", ".bin", ".elf"):
+    if name.startswith((".local/", ".venv/", ".venv-idf/", ".pio/")) or path.suffix in (".pem", ".key", ".pfx", ".bin", ".elf"):
         errors.append(name + ": forbidden artifact")
         continue
     data = subprocess.check_output(["git", "show", ":" + name])

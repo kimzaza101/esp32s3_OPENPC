@@ -1,0 +1,6 @@
+rsource "../../.local/deps/arduino-lib-builder-modern/components/arduino_tinyusb/Kconfig.projbuild"
+
+# Arduino 3.3.12 lists USB as a selective library but omits its Kconfig symbol.
+config ARDUINO_SELECTIVE_USB
+    bool
+    default y if TINYUSB_ENABLED

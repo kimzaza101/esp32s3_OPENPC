@@ -2,7 +2,7 @@
 
 ## 1. ตรวจข้อจำกัดก่อน
 
-อ่าน `wiring.md`, `security.md` และ `windows-setup.md` ก่อน โปรไฟล์บอร์ดใน PlatformIO เป็น DevKitC-1-N8 อ้างอิง ไม่ใช่การยืนยันบอร์ดผู้ใช้ ไม่มี PSRAM dependency อย่า upload จนทราบรุ่น flash/module และพอร์ตจริง ไม่ต้องเปิดเคสหรือแตะขาเมนบอร์ด
+อ่าน `wiring.md`, `security.md` และ `windows-setup.md` ก่อน โปรไฟล์เริ่มต้นเป็น DevKitC-1-N8 อ้างอิง; บอร์ดที่ตรวจจริง16MBใช้ `esp32s3-n16r8`/`diagnostic-n16r8` หรือ secure profiles ตาม [permanent-security.md](permanent-security.md) ไม่มี PSRAM dependency ไม่ต้องเปิดเคสหรือแตะขาเมนบอร์ด
 
 สร้าง venv และติดตั้ง `tools/requirements.txt` ตาม README ใช้ Python 3.13+ สำหรับ wizard ดึง verified Telegram CA; Agent ใช้ Python 3.11+ ที่ติดตั้ง system-wide ใน Program Files และผู้ใช้ทั่วไปแก้ interpreter/library ไม่ได้
 
@@ -53,6 +53,8 @@ $targetSid = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
 ## 5. Build / Flash / Provision
 
 `esp32s3` build ปกติไม่ได้เปิด flash encryption หรือ secure boot ใน Arduino bootloader ที่มากับแพ็กเกจ ต้องมี hardened bootloader, eFuses, signing key และ signed app ที่ตรวจสอบครบก่อนใช้งานข้อมูลจริง ดู `security.md` ห้ามลองเผา eFuse ตามคำสั่งทั่วไปบนบอร์ดที่ยังไม่ทราบรุ่น
+
+สำหรับ PIN จริงที่เตรียมไว้ ให้ใช้เส้นทาง secure-release และชุดกู้คืนตาม [permanent-security.md](permanent-security.md) ซึ่งแยก build/offline verification ออกจาก activation ถาวร ห้ามนำ `.local/setup/device.json` จริงไปใช้กับตัวอย่าง lab ด้านล่าง
 
 ถ้าทดสอบด้วย credential ชั่วคราวที่ยอมให้รั่วได้ ให้ opt-in `lab` แล้วใช้ COM อย่างเดียว ถอด native USB ก่อน:
 
